@@ -1,0 +1,53 @@
+name: Build SAMPAutoTextureFinder.asi
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Release | Win32 (x86)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild (Visual Studio)
+        uses: microsoft/setup-msbuild@v2
+
+      # third_party/ tidak ikut di-commit: ImGui v1.91.8, Kiero, dan MinHook di-clone di sini,
+      # lalu D3D9 + MinHook diaktifkan di kiero.h (sama seperti di PC lokal).
+      - name: Siapkan dependensi (Dear ImGui, Kiero, MinHook)
+        shell: pwsh
+        run: ./setup_deps.ps1
+
+      - name: Build Release Win32
+        shell: pwsh
+        run: >
+          msbuild SAMPAutoTextureFinder.vcxproj
+          /m /nologo /verbosity:minimal
+          /p:Configuration=Release
+          /p:Platform=Win32
+
+      - name: Periksa hasil build
+        shell: pwsh
+        run: |
+          $asi = 'bin/Release/SAMPAutoTextureFinder.asi'
+          if (-not (Test-Path $asi)) { throw "File $asi tidak ditemukan" }
+          $item = Get-Item $asi
+          Write-Host ("OK: {0} ({1:N0} byte)" -f $item.FullName, $item.Length)
+
+      - name: Upload artifact (.asi)
+        uses: actions/upload-artifact@v4
+        with:
+          name: SAMPAutoTextureFinder-asi
+          path: |
+            bin/Release/SAMPAutoTextureFinder.asi
+            bin/Release/SAMPAutoTextureFinder.pdb
+          if-no-files-found: error
+          retention-days: 30

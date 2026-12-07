@@ -1,0 +1,14 @@
+# Output build
+bin/
+obj/
+
+# Dependensi (diunduh oleh setup_deps.ps1 / GitHub Actions)
+third_party/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.VC.db
+*.VC.opendb
+*.ipch
